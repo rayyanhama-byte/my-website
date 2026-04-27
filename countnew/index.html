@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة الحسابات</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #1a73e8; --primary-dark: #1557b0;
+            --success: #0d904f; --danger: #d93025; --warning: #e37400;
+            --bg: #f0f2f5; --card: #ffffff; --text: #202124;
+            --text-light: #5f6368; --border: #dadce0;
+            --shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6; }
+        .login-container { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; }
+        .login-box { background: white; padding: 40px; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); width: 420px; max-width: 95%; text-align: center; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .login-box h1 { font-size: 24px; margin-bottom: 8px; color: #333; }
+        .login-box p { color: var(--text-light); margin-bottom: 30px; }
+        .login-box .logo-icon { font-size: 50px; margin-bottom: 15px; }
+        .form-group { margin-bottom: 18px; text-align: right; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; color: #444; }
+        .form-group input, .form-group select { width: 100%; padding: 12px 16px; border: 2px solid var(--border); border-radius: 10px; font-size: 15px; outline: none; transition: border-color 0.3s; }
+        .form-group input:focus, .form-group select:focus { border-color: var(--primary); }
+        .btn { padding: 12px 30px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary { background: var(--primary); color: white; width: 100%; justify-content: center; }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-warning { background: var(--warning); color: white; }
+        .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+        .btn-sm { padding: 6px 14px; font-size: 13px; border-radius: 8px; }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .dashboard { display: none; }
+        .navbar { background: white; padding: 0 30px; height: 65px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.08); position: sticky; top: 0; z-index: 100; }
+        .navbar-brand { font-size: 20px; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+        .navbar-user { display: flex; align-items: center; gap: 15px; }
+        .navbar-user .badge { background: var(--primary); color: white; padding: 4px 12px; border-radius: 20px; font-size: 13px; }
+        .logout-btn { background: #fee; color: var(--danger); border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; }
+        .logout-btn:hover { background: var(--danger); color: white; }
+        .main-content { padding: 25px; max-width: 1400px; margin: 0 auto; }
+        .totals-bar { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 14px; padding: 24px 30px; margin-bottom: 25px; display: flex; justify-content: space-around; flex-wrap: wrap; gap: 20px; }
+        .total-item { text-align: center; min-width: 120px; }
+        .total-item .total-value { font-size: 28px; font-weight: 700; }
+        .total-item .total-label { font-size: 14px; opacity: 0.85; margin-top: 4px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: white; padding: 24px; border-radius: 14px; box-shadow: var(--shadow); position: relative; overflow: hidden; transition: transform 0.3s; }
+        .stat-card:hover { transform: translateY(-3px); }
+        .stat-card::before { content: ''; position: absolute; top: 0; right: 0; width: 4px; height: 100%; }
+        .stat-card.blue::before { background: var(--primary); }
+        .stat-card.green::before { background: var(--success); }
+        .stat-card.orange::before { background: var(--warning); }
+        .stat-card.red::before { background: var(--danger); }
+        .stat-card .stat-icon { font-size: 28px; margin-bottom: 10px; }
+        .stat-card .stat-value { font-size: 28px; font-weight: 700; color: var(--text); }
+        .stat-card .stat-label { font-size: 14px; color: var(--text-light); margin-top: 4px; }
+        .section-card { background: white; border-radius: 14px; box-shadow: var(--shadow); margin-bottom: 25px; overflow: hidden; }
+        .section-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+        .section-header h2 { font-size: 18px; display: flex; align-items: center; gap: 10px; }
+        .section-body { padding: 24px; }
+        .zimam-form { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: flex-end; }
+        .zimam-form .form-group { margin-bottom: 0; flex: 1; min-width: 150px; }
+        .zimam-form input, .zimam-form select { width: 100%; padding: 10px 14px; border: 2px solid var(--border); border-radius: 10px; font-size: 14px; outline: none; }
+        .zimam-table { width: 100%; border-collapse: collapse; overflow-x: auto; display: block; }
+        .zimam-table th { padding: 12px 16px; text-align: right; font-size: 13px; color: var(--text-light); font-weight: 600; border-bottom: 2px solid var(--border); background: #f8f9fa; position: sticky; top: 0; }
+        .zimam-table td { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+        .zimam-table tr:hover td { background: #f8f9ff; }
+        .type-badge { padding: 4px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; }
+        .type-lana { background: #e6f4ea; color: var(--success); }
+        .type-alayna { background: #fce8e6; color: var(--danger); }
+        .balance-positive { color: var(--success); font-weight: 700; }
+        .balance-negative { color: var(--danger); font-weight: 700; }
+        .update-row { display: flex; gap: 8px; align-items: center; }
+        .update-row input { width: 120px; padding: 6px 10px; border: 2px solid var(--border); border-radius: 8px; font-size: 13px; outline: none; }
+        .branches-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .branch-card { background: white; border: 2px solid var(--border); border-radius: 14px; padding: 24px; transition: all 0.3s; }
+        .branch-card:hover { border-color: var(--primary); box-shadow: 0 4px 20px rgba(26,115,232,0.15); }
+        .branch-card .branch-name { font-size: 18px; font-weight: 700; margin-bottom: 5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .branch-card .branch-status { font-size: 12px; padding: 3px 10px; border-radius: 12px; display: inline-block; }
+        .status-updated { background: #e6f4ea; color: var(--success); }
+        .status-not-updated { background: #fce8e6; color: var(--danger); }
+        .branch-card .branch-balance { font-size: 24px; font-weight: 700; margin: 12px 0; color: var(--primary); }
+        .branch-card .branch-update-date { font-size: 12px; color: var(--text-light); margin-top: 8px; }
+        .branch-card .branch-actions { margin-top: 15px; display: flex; gap: 8px; flex-wrap: wrap; }
+        .notif-list { display: flex; flex-direction: column; gap: 12px; }
+        .notif-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px; background: #f8f9fa; border-radius: 10px; border-right: 3px solid var(--warning); }
+        .notif-item.unread { background: #fff8e1; border-right-color: var(--danger); }
+        .notif-icon { font-size: 20px; }
+        .notif-text { flex: 1; font-size: 14px; }
+        .notif-time { font-size: 11px; color: var(--text-light); white-space: nowrap; }
+        .tab-nav { display: flex; gap: 5px; margin-bottom: 25px; background: white; padding: 6px; border-radius: 12px; box-shadow: var(--shadow); overflow-x: auto; }
+        .tab-btn { padding: 10px 20px; border: none; background: transparent; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--text-light); white-space: nowrap; transition: all 0.3s; }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .tab-btn:hover:not(.active) { background: #f0f0f0; }
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+        .modal-overlay, .confirm-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+        .modal-overlay.active, .confirm-overlay.active { display: flex; }
+        .modal, .confirm-box { background: white; border-radius: 16px; padding: 30px; width: 450px; max-width: 95%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); animation: slideUp 0.3s ease; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .modal h3, .confirm-box h3 { font-size: 20px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+        .modal .btn-group, .confirm-box .btn-group { display: flex; gap: 10px; margin-top: 20px; }
+        .modal .btn-group .btn, .confirm-box .btn-group .btn { flex: 1; justify-content: center; }
+        .confirm-box .confirm-icon { font-size: 48px; margin-bottom: 15px; }
+        .confirm-box p { color: var(--text-light); margin-bottom: 20px; }
+        .toast-container { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); z-index: 300; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .toast { background: #333; color: white; padding: 14px 28px; border-radius: 10px; font-size: 14px; font-weight: 500; box-shadow: 0 8px 30px rgba(0,0,0,0.3); animation: slideDown 0.4s ease, fadeOut 0.4s ease 2.6s forwards; max-width: 400px; text-align: center; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.warning { background: var(--warning); }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeOut { to { opacity: 0; transform: translateY(-10px); } }
+        .empty-state { text-align: center; padding: 50px 20px; color: var(--text-light); }
+        .empty-state .empty-icon { font-size: 50px; margin-bottom: 15px; }
+        .empty-state p { font-size: 16px; }
+        @media (max-width: 768px) {
+            .navbar { padding: 0 15px; } .main-content { padding: 15px; } .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .zimam-form { flex-direction: column; } .branches-grid { grid-template-columns: 1fr; } .totals-bar { flex-direction: column; align-items: center; }
+            .zimam-table { font-size: 12px; display: block; overflow-x: auto; } .zimam-table th, .zimam-table td { padding: 8px; }
+            .section-header { flex-direction: column; align-items: flex-start; } .tab-nav { overflow-x: auto; justify-content: flex-start; }
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a1a1a1; }
+        .flash-notification { animation: flashPulse 1s ease; }
+        @keyframes flashPulse { 0%, 100% { box-shadow: var(--shadow); } 50% { box-shadow: 0 0 40px #e37400, 0 0 80px rgba(227,116,0,0.3); } }
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+    <!-- 🔐 صفحة تسجيل الدخول -->
+    <div class="login-container" id="loginPage">
+        <div class="login-box">
+            <div class="logo-icon">🏢</div>
+            <h1>نظام إدارة الحسابات</h1>
+            <p>قم بتسجيل الدخول للمتابعة</p>
+            <div class="form-group">
+                <label>نوع الحساب</label>
+                <select id="loginType">
+                    <option value="manager">👤 المدير العام</option>
+                    <option value="zimam">💰 فرع الذمم المالية</option>
+                    <option value="branch">🏪 فرع صندوق</option>
+                </select>
+            </div>
+            <div class="form-group" id="branchSelectGroup" style="display:none;">
+                <label>اختر الفرع</label>
+                <select id="branchLoginSelect"><option value="">جاري تحميل الفروع...</option></select>
+            </div>
+            <div class="form-group">
+                <label>كلمة المرور</label>
+                <input type="password" id="loginPassword" placeholder="أدخل كلمة المرور">
+            </div>
+            <button class="btn btn-primary" onclick="window.handleLogin()">تسجيل الدخول ←</button>
+            <p style="margin-top:15px; font-size:11px; color:#999;"></p>
+        </div>
+    </div>
+
+    <!-- 📊 لوحة التحكم -->
+    <div class="dashboard" id="dashboard" style="display:none;">
+        <nav class="navbar">
+            <div class="navbar-brand">🏢 نظام إدارة الحسابات</div>
+            <div class="navbar-user">
+                <span class="badge" id="userRole"></span>
+                <span id="userName" style="font-size:14px; font-weight:600;"></span>
+                <button class="logout-btn" onclick="window.handleLogout()">🚪 خروج</button>
+            </div>
+        </nav>
+        <div class="toast-container" id="toastContainer"></div>
+
+        <!-- 👑 عرض المدير -->
+        <div class="main-content" id="managerView" style="display:none;">
+            <div class="totals-bar">
+                <div class="total-item"><div class="total-value" id="totalLana">0</div><div class="total-label">💚 إجمالي لنا</div></div>
+                <div class="total-item"><div class="total-value" id="totalAlayna">0</div><div class="total-label">❤️ إجمالي علينا</div></div>
+                <div class="total-item"><div class="total-value" id="totalBranches">0</div><div class="total-label">💼 إجمالي الفروع</div></div>
+                <div class="total-item"><div class="total-value" id="grandTotal">0</div><div class="total-label">📊 الصافي</div></div>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card blue"><div class="stat-icon">📋</div><div class="stat-value" id="statZimamCount">0</div><div class="stat-label">عدد الذمم</div></div>
+                <div class="stat-card green"><div class="stat-icon">🏪</div><div class="stat-value" id="statBranchCount">0</div><div class="stat-label">عدد الفروع</div></div>
+                <div class="stat-card orange"><div class="stat-icon">⏳</div><div class="stat-value" id="statNotUpdated">0</div><div class="stat-label">غير محدَّث</div></div>
+                <div class="stat-card red"><div class="stat-icon">🔔</div><div class="stat-value" id="statNotifications">0</div><div class="stat-label">تنبيهات</div></div>
+            </div>
+            <div class="tab-nav">
+                <button class="tab-btn active" data-tab="tab-branches">🏪 الفروع</button>
+                <button class="tab-btn" data-tab="tab-zimam">💰 الذمم</button>
+                <button class="tab-btn" data-tab="tab-notifications">🔔 التنبيهات</button>
+            </div>
+            <div class="tab-content active" id="tab-branches">
+                <div class="section-card">
+                    <div class="section-header"><h2>🏪 إدارة الفروع</h2><button class="btn btn-primary btn-sm" onclick="window.openAddBranchModal()">➕ إضافة</button></div>
+                    <div class="section-body"><div class="branches-grid" id="branchesGrid"></div></div>
+                </div>
+            </div>
+            <div class="tab-content" id="tab-zimam">
+                <div class="section-card">
+                    <div class="section-header"><h2>💰 الذمم المالية</h2></div>
+                    <div class="section-body"><div id="managerZimamTable"></div></div>
+                </div>
+            </div>
+            <div class="tab-content" id="tab-notifications">
+                <div class="section-card">
+                    <div class="section-header"><h2>🔔 التنبيهات</h2><button class="btn btn-warning btn-sm" onclick="window.sendBulkNotifications()">📢 تنبيه جماعي</button></div>
+                    <div class="section-body"><div id="notificationsPanel"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 💰 عرض الذمم -->
+        <div class="main-content" id="zimamView" style="display:none;">
+            <div class="stats-grid">
+                <div class="stat-card green"><div class="stat-icon">💚</div><div class="stat-value" id="zimamLanaTotal">0</div><div class="stat-label">إجمالي لنا</div></div>
+                <div class="stat-card red"><div class="stat-icon">❤️</div><div class="stat-value" id="zimamAlaynaTotal">0</div><div class="stat-label">إجمالي علينا</div></div>
+                <div class="stat-card blue"><div class="stat-icon">📊</div><div class="stat-value" id="zimamNetTotal">0</div><div class="stat-label">الصافي</div></div>
+            </div>
+            <div class="section-card">
+                <div class="section-header"><h2>💰 إدارة الذمم</h2></div>
+                <div class="section-body">
+                    <div class="zimam-form">
+                        <div class="form-group"><label>الاسم</label><input type="text" id="zimamName" placeholder="شركة الأمل"></div>
+                        <div class="form-group"><label>النوع</label><select id="zimamType"><option value="lana">💚 لنا</option><option value="alayna">❤️ علينا</option></select></div>
+                        <div class="form-group"><label>الرصيد</label><input type="number" id="zimamAmount" placeholder="0.00" min="0" step="0.01"></div>
+                        <div class="form-group" style="flex:0;"><label>&nbsp;</label><button class="btn btn-success" onclick="window.addZimam()">➕ إضافة</button></div>
+                    </div>
+                    <div id="zimamTableContainer"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 🏪 عرض الفرع -->
+        <div class="main-content" id="branchView" style="display:none;">
+            <div class="section-card">
+                <div class="section-header"><h2>🏪 تحديث الرصيد</h2></div>
+                <div class="section-body">
+                    <div style="text-align:center; padding:30px;">
+                        <h3 id="currentBranchName" style="font-size:24px; margin-bottom:10px;"></h3>
+                        <p style="color:var(--text-light); margin-bottom:30px;">أدخل الرصيد الحالي</p>
+                        <div style="max-width:400px; margin:0 auto;">
+                            <div class="form-group"><label>الرصيد</label><input type="number" id="branchBalanceInput" placeholder="0.00" style="width:100%; padding:16px; font-size:24px; text-align:center;"></div>
+                            <button class="btn btn-primary" style="width:100%; padding:14px; margin-top:15px;" onclick="window.updateBranchBalance()">💾 حفظ</button>
+                            <p id="branchLastUpdate" style="margin-top:15px; color:var(--text-light); font-size:13px;"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ➕ نموذج إضافة فرع -->
+    <div class="modal-overlay" id="addBranchModal">
+        <div class="modal">
+            <h3>➕ إضافة فرع</h3>
+            <div class="form-group"><label>اسم الفرع</label><input type="text" id="newBranchName" placeholder="فرع المدينة"></div>
+            <div class="form-group"><label>كلمة المرور</label><input type="text" id="newBranchPassword" placeholder="كلمة المرور"></div>
+            <div class="btn-group"><button class="btn btn-success" onclick="window.addBranch()">✅ إضافة</button><button class="btn btn-outline" onclick="window.closeAddBranchModal()">❌ إلغاء</button></div>
+        </div>
+    </div>
+
+    <!-- ⚠️ تأكيد الحذف -->
+    <div class="confirm-overlay" id="deleteConfirm">
+        <div class="confirm-box">
+            <div class="confirm-icon">⚠️</div>
+            <h3>تأكيد الحذف</h3>
+            <p id="deleteMessage">هل أنت متأكد؟</p>
+            <div class="btn-group"><button class="btn btn-danger" id="confirmDeleteBtn">🗑️ حذف</button><button class="btn btn-outline" onclick="window.closeDeleteConfirm()">إلغاء</button></div>
+        </div>
+    </div>
+
+    <script>
+        // ================== 🔥 Firebase & Globals ==================
+        const firebaseConfig = {
+            apiKey: "AIzaSyCaEgNFy3jpRJD8qsn4LoeeM7r5HQ1cOMM",
+            authDomain: "accounts-system-40031.firebaseapp.com",
+            projectId: "accounts-system-40031",
+            storageBucket: "accounts-system-40031.firebasestorage.app",
+            messagingSenderId: "705918597336",
+            appId: "1:705918597336:web:93a2b1e8f98ef687547fad",
+            measurementId: "G-93R0RKG7BX"
+        };
+        let db;
+        try {
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+        } catch(e) { console.error('Firebase Error:', e); }
+
+        let currentUser = null;
+        let zimamData = [], branchesData = [], notificationsData = [];
+        let listeners = { zimam: null, branches: null, notifications: null, branchNotif: null };
+
+        // ================== 🛠️ Helpers ==================
+        function showToast(msg, type='') {
+            const c = document.getElementById('toastContainer');
+            if(!c) return;
+            const t = document.createElement('div');
+            t.className = `toast ${type}`; t.textContent = msg;
+            c.appendChild(t);
+            setTimeout(()=>{ if(t.parentNode) t.parentNode.removeChild(t); }, 3000);
+        }
+        function safeSetText(id, txt) { const el=document.getElementById(id); if(el) el.textContent=txt; }
+        function escapeHtml(t) { return typeof t==='string' ? t.replace(/[&<>"']/g, x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[x])) : ''; }
+        function formatNumber(n) { return (parseFloat(n)||0).toLocaleString('ar-SA',{minimumFractionDigits:0,maximumFractionDigits:2}); }
+        function playNotificationSound() {
+            try {
+                const ctx = new (window.AudioContext||window.webkitAudioContext)();
+                const o=ctx.createOscillator(), g=ctx.createGain();
+                o.connect(g); g.connect(ctx.destination);
+                o.frequency.setValueAtTime(880, ctx.currentTime);
+                o.frequency.exponentialRampToValueAtTime(440, ctx.currentTime+0.15);
+                g.gain.setValueAtTime(0.3, ctx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime+0.4);
+                o.start(); o.stop(ctx.currentTime+0.4);
+            } catch(e){}
+        }
+
+        // ================== 🏪 Fetch Branches for Login ==================
+        function fetchBranchesForLogin() {
+            const sel = document.getElementById('branchLoginSelect');
+            if(!sel) return;
+            sel.innerHTML = '<option value="">جاري تحميل الفروع...</option>';
+            db.collection('branches').orderBy('createdAt','desc').get()
+            .then(snap => {
+                branchesData = snap.docs.map(d=>({id:d.id,...d.data()}));
+                sel.innerHTML = '<option value="">اختر فرعاً</option>' + 
+                    branchesData.map(b=>`<option value="${b.id}">${escapeHtml(b.name||'بدون اسم')}</option>`).join('');
+            }).catch(err => {
+                console.error('فشل تحميل الفروع:', err);
+                sel.innerHTML = '<option value="">فشل التحميل</option>';
+            });
+        }
+        function populateBranchSelect() {
+            const sel = document.getElementById('branchLoginSelect');
+            if(!sel) return;
+            sel.innerHTML = '<option value="">اختر فرعاً</option>' + 
+                branchesData.map(b=>`<option value="${b.id}">${escapeHtml(b.name||'بدون اسم')}</option>`).join('');
+        }
+
+        // ================== 🔐 Login/Logout ==================
+        window.handleLogin = function() {
+            const type = document.getElementById('loginType').value;
+            const pass = document.getElementById('loginPassword').value.trim();
+            if(!pass) { showToast('❌ أدخل كلمة المرور','error'); return; }
+            
+            if(type==='manager' && pass==='123') { currentUser={type:'manager',name:'المدير العام'}; proceedWithLogin(); }
+            else if(type==='zimam' && pass==='123') { currentUser={type:'zimam',name:'فرع الذمم'}; proceedWithLogin(); }
+            else if(type==='branch') {
+                const bid = document.getElementById('branchLoginSelect').value;
+                if(!bid) { showToast('❌ اختر فرعاً','error'); return; }
+                const br = branchesData.find(b=>b.id===bid);
+                if(br && pass===br.password) { currentUser={type:'branch',name:br.name,id:br.id}; proceedWithLogin(); }
+                else showToast('❌ بيانات خاطئة','error');
+            } else showToast('❌ كلمة المرور خطأ','error');
+        };
+
+        window.handleEnterKey = function(e) { if(e.key==='Enter') window.handleLogin(); };
+        document.getElementById('loginPassword').addEventListener('keypress', window.handleEnterKey);
+
+        function proceedWithLogin() {
+            document.getElementById('loginPage').style.display='none';
+            document.getElementById('dashboard').style.display='block';
+            document.getElementById('userRole').textContent = {manager:'👑 مدير',zimam:'💰 ذمم',branch:'🏪 فرع'}[currentUser.type];
+            document.getElementById('userName').textContent = currentUser.name;
+            ['managerView','zimamView','branchView'].forEach(v => {
+                document.getElementById(v).style.display = (v.replace('View','')===currentUser.type)?'block':'none';
+            });
+            startRealtimeListeners();
+            showToast(`مرحباً ${currentUser.name} 👋`,'success');
+        }
+
+        window.handleLogout = function() {
+            cleanupListeners(); currentUser=null;
+            document.getElementById('dashboard').style.display='none';
+            document.getElementById('loginPage').style.display='flex';
+            document.getElementById('loginPassword').value='';
+            showToast('✅ تم الخروج','success');
+        };
+
+        function cleanupListeners() {
+            Object.values(listeners).forEach(l=>{if(l)l();});
+            listeners={zimam:null,branches:null,notifications:null,branchNotif:null};
+        }
+
+        function startRealtimeListeners() {
+            cleanupListeners();
+            listeners.zimam = db.collection('zimam').orderBy('createdAt','desc').onSnapshot(s=>{
+                zimamData=s.docs.map(d=>({id:d.id,...d.data()}));
+                if(currentUser?.type==='zimam') renderZimamView();
+                if(currentUser?.type==='manager') renderManagerView();
+            });
+            listeners.branches = db.collection('branches').orderBy('createdAt','desc').onSnapshot(s=>{
+                branchesData=s.docs.map(d=>({id:d.id,...d.data()}));
+                if(currentUser?.type==='branch') renderBranchView();
+                if(currentUser?.type==='manager'){renderManagerView();populateBranchSelect();}
+            });
+            listeners.notifications = db.collection('notifications').orderBy('time','desc').limit(50).onSnapshot(s=>{
+                notificationsData=s.docs.map(d=>({id:d.id,...d.data()}));
+                if(currentUser?.type==='manager') renderNotificationsPanel();
+            });
+        }
+
+        // ================== 🔔 Notification Listener ==================
+        function startBranchNotificationListener(branchId, branchName) {
+            if(listeners.branchNotif){listeners.branchNotif();listeners.branchNotif=null;}
+            listeners.branchNotif = db.collection('notifications').where('targetId','==',branchId).where('isRead','==',false).orderBy('time','desc').limit(5)
+            .onSnapshot(snap => {
+                snap.docChanges().forEach(ch => {
+                    if(ch.type==='added'){
+                        const d=ch.doc.data();
+                        playNotificationSound();
+                        if('Notification'in window && Notification.permission==='granted') new Notification('🔔 تنبيه عاجل',{body:d.message});
+                        document.body.style.background='#fff0f0'; setTimeout(()=>document.body.style.background='var(--bg)',1000);
+                        showToast(`🔔 ${d.message}`,'error');
+                        setTimeout(()=>db.collection('notifications').doc(ch.doc.id).update({isRead:true}).catch(()=>{}),5000);
+                    }
+                });
+            }, e=>{ if(e.code==='failed-precondition') alert('مطلوب إنشاء فهرس Index في Firebase!'); });
+        }
+
+        // ================== 👑 Manager Views ==================
+        function renderManagerView() {
+            const tL=zimamData.filter(z=>z.type==='lana').reduce((s,z)=>s+(parseFloat(z.balance)||0),0);
+            const tA=zimamData.filter(z=>z.type==='alayna').reduce((s,z)=>s+(parseFloat(z.balance)||0),0);
+            const tB=branchesData.reduce((s,b)=>s+(parseFloat(b.balance)||0),0);
+            safeSetText('totalLana',formatNumber(tL)); safeSetText('totalAlayna',formatNumber(tA));
+            safeSetText('totalBranches',formatNumber(tB)); safeSetText('grandTotal',formatNumber(tL-tA+tB));
+            safeSetText('statZimamCount',zimamData.length); safeSetText('statBranchCount',branchesData.length);
+            safeSetText('statNotUpdated',branchesData.filter(b=>!b.lastUpdate).length);
+            safeSetText('statNotifications',notificationsData.filter(n=>!n.isRead).length);
+            renderBranchesGrid(branchesData); renderManagerZimamTable(zimamData); renderNotificationsPanel();
+        }
+        function renderBranchesGrid(branches) {
+            const g=document.getElementById('branchesGrid'); if(!g)return;
+            if(!branches?.length){ g.innerHTML='<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">🏪</div><p>لا توجد فروع</p><button class="btn btn-primary btn-sm" onclick="window.openAddBranchModal()" style="margin-top:15px;">➕ إضافة</button></div>'; return; }
+            g.innerHTML=branches.map(b=>{
+                const u=!!b.lastUpdate, n=escapeHtml(b.name||''), id=escapeHtml(b.id||'');
+                const dt=b.lastUpdate?.seconds?new Date(b.lastUpdate.seconds*1000).toLocaleString('ar-SA'):'لم يُحدَّث';
+                return `<div class="branch-card"><div class="branch-name">🏪 ${n} <span class="branch-status ${u?'status-updated':'status-not-updated'}">${u?'✅':'⏳'}</span></div><div class="branch-balance">${formatNumber(b.balance||0)}</div><div style="font-size:13px;color:var(--text-light)">الرصيد</div><div class="branch-update-date">📅 ${dt}</div><div class="branch-actions"><button class="btn btn-danger btn-sm" onclick="window.confirmDeleteBranch('${id}','${n}')">🗑️</button><button class="btn btn-outline btn-sm" onclick="window.notifyBranch('${id}','${n}')">🔔</button></div></div>`;
+            }).join('');
+        }
+        function renderManagerZimamTable(zimam) {
+            const c=document.getElementById('managerZimamTable'); if(!c)return;
+            if(!zimam?.length){c.innerHTML='<div class="empty-state"><div class="empty-icon">💰</div><p>لا توجد ذمم</p></div>';return;}
+            c.innerHTML=`<div style="overflow-x:auto;"><table class="zimam-table"><thead><tr><th>#</th><th>الاسم</th><th>النوع</th><th>الرصيد</th><th>الإضافة</th><th>آخر تعديل</th></tr></thead><tbody>${zimam.map((z,i)=>{
+                const tl=z.type==='lana'?'💚 لنا':'❤️ علينا', tc=z.type==='lana'?'type-lana':'type-alayna', bc=z.type==='lana'?'balance-positive':'balance-negative';
+                const createdAt=z.createdAt?.seconds?new Date(z.createdAt.seconds*1000).toLocaleString('ar-SA'):'-';
+                const updatedAt=z.updatedAt?.seconds?new Date(z.updatedAt.seconds*1000).toLocaleString('ar-SA'):'لم يُعدّل';
+                return `<tr><td>${i+1}</td><td style="font-weight:600">${escapeHtml(z.name||'')}</td><td><span class="type-badge ${tc}">${tl}</span></td><td class="${bc}">${formatNumber(z.balance)}</td><td style="font-size:11px;color:var(--text-light)">${createdAt}</td><td style="font-size:11px;color:var(--primary)">${updatedAt}</td></tr>`;
+            }).join('')}</tbody></table></div>`;
+        }
+        function renderNotificationsPanel() {
+            const p=document.getElementById('notificationsPanel'); if(!p)return;
+            if(!notificationsData?.length){p.innerHTML='<div class="empty-state"><div class="empty-icon">🔔</div><p>لا توجد تنبيهات</p></div>';return;}
+            p.innerHTML=`<div class="notif-list">${notificationsData.map(x=>{
+                const ts=x.time?.seconds?new Date(x.time.seconds*1000).toLocaleString('ar-SA'):'-', uc=!x.isRead?'unread':'';
+                return `<div class="notif-item ${uc}"><div class="notif-icon">🔔</div><div class="notif-text"><strong>${escapeHtml(x.target||'')}</strong><br><span style="font-size:13px;color:var(--text-light)">${escapeHtml(x.message||'')}</span></div><div class="notif-time">${ts}</div></div>`;
+            }).join('')}</div>`;
+        }
+
+        // ================== 🏪 Branch Actions ==================
+        window.openAddBranchModal = function() {
+            document.getElementById('addBranchModal').classList.add('active');
+            document.getElementById('newBranchName').value=''; document.getElementById('newBranchPassword').value='';
+        };
+        window.closeAddBranchModal = function() { document.getElementById('addBranchModal').classList.remove('active'); };
+        window.addBranch = function() {
+            const nm=document.getElementById('newBranchName').value.trim(), ps=document.getElementById('newBranchPassword').value.trim();
+            if(!nm){showToast('⚠️ أدخل الاسم','warning');return;} if(!ps||ps.length<4){showToast('⚠️ كلمة المرور 4 أحرف+','warning');return;}
+            const now = firebase.firestore.Timestamp.now();
+            db.collection('branches').add({name:nm,balance:0,lastUpdate:null,password:ps,createdAt:now,updatedAt:now})
+            .then(()=>{window.closeAddBranchModal();showToast(`✅ أضيف "${escapeHtml(nm)}"`,'success');}).catch(e=>showToast('❌ '+e.message,'error'));
+        };
+        window.confirmDeleteBranch = function(id, name) {
+            document.getElementById('deleteMessage').textContent=`حذف "${escapeHtml(name)}" نهائياً؟`;
+            document.getElementById('deleteConfirm').classList.add('active');
+            const cb=document.getElementById('confirmDeleteBtn'), nb=cb.cloneNode(true); cb.parentNode.replaceChild(nb,cb);
+            nb.onclick=()=>{deleteBranch(id);window.closeDeleteConfirm();};
+        };
+        function deleteBranch(id){ db.collection('branches').doc(id).delete().then(()=>showToast('✅ تم الحذف','success')).catch(e=>showToast('❌ '+e.message,'error')); }
+        window.closeDeleteConfirm = function() { document.getElementById('deleteConfirm').classList.remove('active'); };
+        window.notifyBranch = function(id, name) {
+            if(!id||!name){showToast('⚠️ بيانات ناقصة','warning');return;}
+            db.collection('notifications').add({target:name,targetId:id,message:'🔔 يرجى تحديث الرصيد',time:firebase.firestore.Timestamp.now(),isRead:false,type:'balance_update',sender:currentUser?.name||'النظام'})
+            .then(()=>showToast(`✅ أُرسل لـ "${escapeHtml(name)}"`,'success')).catch(e=>showToast('❌ '+e.message,'error'));
+        };
+        window.sendBulkNotifications = function() {
+            const nu=branchesData.filter(b=>!b.lastUpdate);
+            if(!nu.length){showToast('✅ جميع الفروع محدَّثة','success');return;}
+            if(!confirm(`إرسال تنبيهات لـ ${nu.length} فرع؟`))return;
+            const batch=db.batch();
+            nu.forEach(b=>{const r=db.collection('notifications').doc();batch.set(r,{target:b.name,targetId:b.id,message:'⚠️ عاجل: حدّث الرصيد',time:firebase.firestore.Timestamp.now(),isRead:false,type:'urgent_update',sender:currentUser?.name||'المدير'});});
+            batch.commit().then(()=>showToast(`✅ أُرسل لـ ${nu.length} فرع`,'success')).catch(e=>showToast('❌ '+e.message,'error'));
+        };
+
+        // ================== 💰 Zimam Actions ==================
+        function renderZimamView() {
+            const lT=zimamData.filter(z=>z.type==='lana').reduce((s,z)=>s+(parseFloat(z.balance)||0),0);
+            const aT=zimamData.filter(z=>z.type==='alayna').reduce((s,z)=>s+(parseFloat(z.balance)||0),0);
+            safeSetText('zimamLanaTotal',formatNumber(lT)); safeSetText('zimamAlaynaTotal',formatNumber(aT)); safeSetText('zimamNetTotal',formatNumber(lT-aT));
+            renderZimamTable(zimamData);
+        }
+        
+        /**
+         * ✅ إضافة ذمة مالية جديدة (محدثة مع updatedAt)
+         */
+        window.addZimam = function() {
+            const nm=document.getElementById('zimamName').value.trim(), tp=document.getElementById('zimamType').value, am=parseFloat(document.getElementById('zimamAmount').value);
+            if(!nm){showToast('⚠️ أدخل الاسم','warning');return;} if(isNaN(am)||am<0){showToast('⚠️ مبلغ صحيح ≥ 0','warning');return;}
+            const now = firebase.firestore.Timestamp.now();
+            db.collection('zimam').add({name:nm,type:tp,balance:am,createdAt:now,updatedAt:now})
+            .then(()=>{document.getElementById('zimamName').value='';document.getElementById('zimamAmount').value='';showToast(`✅ أضيف "${escapeHtml(nm)}"`,'success');})
+            .catch(e=>showToast('❌ '+e.message,'error'));
+        };
+        
+        function renderZimamTable(zimam) {
+            const c=document.getElementById('zimamTableContainer'); if(!c)return;
+            if(!zimam?.length){c.innerHTML='<div class="empty-state"><div class="empty-icon">💰</div><p>لا توجد ذمم</p></div>';return;}
+            c.innerHTML=`<div style="overflow-x:auto;"><table class="zimam-table"><thead><tr><th>#</th><th>الاسم</th><th>النوع</th><th>الرصيد</th><th>تحديث</th><th>حذف</th></tr></thead><tbody>${zimam.map((z,i)=>{
+                const tl=z.type==='lana'?'💚 لنا':'❤️ علينا', tc=z.type==='lana'?'type-lana':'type-alayna', bc=z.type==='lana'?'balance-positive':'balance-negative';
+                const si=escapeHtml(z.id||''), sn=escapeHtml(z.name||'');
+                return `<tr><td>${i+1}</td><td style="font-weight:600">${sn}</td><td><span class="type-badge ${tc}">${tl}</span></td><td class="${bc}">${formatNumber(z.balance)}</td><td><div class="update-row"><input type="number" id="zimam-update-${si}" placeholder="جديد" min="0" step="0.01"><button class="btn btn-primary btn-sm" onclick="window.updateZimamBalance('${si}')">🔄</button></div></td><td><button class="btn btn-danger btn-sm" onclick="window.confirmDeleteZimam('${si}','${sn}')">🗑️</button></td></tr>`;
+            }).join('')}</tbody></table></div>`;
+        }
+        
+        /**
+         * 🔄 تحديث رصيد ذمة مالية (محدَّث مع updatedAt)
+         */
+        window.updateZimamBalance = function(id) {
+            const inp=document.getElementById(`zimam-update-${id}`); if(!inp)return;
+            const nb=parseFloat(inp.value); if(isNaN(nb)||nb<0){showToast('⚠️ مبلغ صحيح ≥ 0','warning');inp.focus();return;}
+            // ✅ التحديث مع إضافة حقل updatedAt
+            db.collection('zimam').doc(id).update({balance:nb,updatedAt:firebase.firestore.Timestamp.now()})
+            .then(()=>{inp.value='';showToast('✅ تم تحديث الرصيد والتاريخ','success');})
+            .catch(e=>showToast('❌ '+e.message,'error'));
+        };
+        
+        window.confirmDeleteZimam = function(id, name) {
+            document.getElementById('deleteMessage').textContent=`حذف "${escapeHtml(name)}"؟`;
+            document.getElementById('deleteConfirm').classList.add('active');
+            const cb=document.getElementById('confirmDeleteBtn'), nb=cb.cloneNode(true); cb.parentNode.replaceChild(nb,cb);
+            nb.onclick=()=>{deleteZimam(id);window.closeDeleteConfirm();};
+        };
+        function deleteZimam(id){ db.collection('zimam').doc(id).delete().then(()=>showToast('✅ حُذفت','success')).catch(e=>showToast('❌ '+e.message,'error')); }
+
+        // ================== 🏪 Branch View ==================
+        function renderBranchView() {
+            if(!currentUser?.id)return;
+            const br=branchesData.find(b=>b.id===currentUser.id); if(!br){showToast('⚠️ لم يُعثَر على الفرع','warning');return;}
+            safeSetText('currentBranchName',br.name||'فرع');
+            document.getElementById('branchBalanceInput').value=br.balance||0;
+            safeSetText('branchLastUpdate','📅 '+(br.lastUpdate?.seconds?new Date(br.lastUpdate.seconds*1000).toLocaleString('ar-SA'):'لم يُحدَّث'));
+            startBranchNotificationListener(br.id, br.name);
+        }
+        window.updateBranchBalance = function() {
+            if(!currentUser?.id){showToast('⚠️ سجّل الدخول أولاً','warning');return;}
+            const nb=parseFloat(document.getElementById('branchBalanceInput').value);
+            if(isNaN(nb)||nb<0){showToast('⚠️ رصيد صحيح ≥ 0','warning');return;}
+            db.collection('branches').doc(currentUser.id).update({balance:nb,lastUpdate:firebase.firestore.Timestamp.now()})
+            .then(()=>{safeSetText('branchLastUpdate','📅 '+new Date().toLocaleString('ar-SA'));showToast('✅ حُفِظ','success');})
+            .catch(e=>showToast('❌ '+e.message,'error'));
+        };
+
+        // ================== 🔄 Tabs & Init ==================
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+                    this.classList.add('active');
+                    document.getElementById(this.dataset.tab).classList.add('active');
+                });
+            });
+            const lt=document.getElementById('loginType');
+            if(lt) lt.addEventListener('change', function() {
+                document.getElementById('branchSelectGroup').style.display=this.value==='branch'?'block':'none';
+                if(this.value==='branch') fetchBranchesForLogin();
+            });
+        });
+    </script>
+</body>
+</html>
